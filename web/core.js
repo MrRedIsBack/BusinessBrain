@@ -75,6 +75,7 @@ const remove = (table, id) => ({ op: "delete", table, id });
 
 // Save changes, redraw, and offer to undo.
 async function change(ops, message) {
+  await flushNotes();   // a half-typed note must not be overwritten
   D = (await call("batch", ops)).data;
   render();
   if (message) toast(message, true);
@@ -88,7 +89,7 @@ let toastTimer;
 function toast(message, undo) {
   const box = $("#toast");
   box.replaceChildren(message, undo ? h("button", { onclick: attempt(async () => {
-    D = (await call("undo")).data; render(); toast("Undone");
+    await flushNotes(); D = (await call("undo")).data; render(); toast("Undone");
   }) }, "Undo") : "");
   box.classList.add("show");
   clearTimeout(toastTimer);

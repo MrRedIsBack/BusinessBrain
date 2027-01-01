@@ -8,7 +8,7 @@ import webbrowser
 from datetime import date
 from urllib.parse import urlparse
 
-from . import __version__, notion
+from . import __version__, notion, windows
 from .store import BrainError
 
 
@@ -36,7 +36,8 @@ class Api:
     def get(self):
         data = self._store.get()
         notice, self._store.notice = self._store.notice, ""
-        return {"data": data, "notice": notice, "version": __version__, "folder": str(self._store.folder)}
+        return {"data": data, "notice": notice, "version": __version__, "folder": str(self._store.folder),
+                "windows_dark": windows.prefers_dark()}
 
     @answer
     def batch(self, ops):

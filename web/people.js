@@ -220,6 +220,8 @@ function renderDrawer() {
       colleagues.length ? colleagues.map(x => h("div", { class: "row between" }, who(node(x.id)), h("span", { class: "small muted" }, person(x.id).role))) : h("p", { class: "small muted" }, "Nobody yet.")),
     h("section", null, h("div", { class: "row between" }, h("h2", null, "Connections"), h("button", { onclick: () => editLink(null, n.id) }, "Connect")),
       links.length ? links.map(x => h("div", { class: "row between" }, who(node(x.id)), h("button", { class: "small muted", onclick: () => editLink(x.link), title: "Edit connection" }, x.label))) : h("p", { class: "small muted" }, "No connections yet.")),
+    h("section", null, h("div", { class: "row between" }, h("h2", null, "Notes"), h("button", { onclick: () => newNote([n.id]) }, "Write")),
+      notesAbout(n.id).length ? notesAbout(n.id).map(x => h("div", null, h("button", { class: "text-btn", onclick: () => openNote(x.id) }, noteTitle(x)))) : h("p", { class: "small muted" }, `No notes about ${n.name} yet.`)),
     h("section", null, h("h2", null, "History"), logForm(n), entries.map(e => h("div", { class: "entry" },
       h("div", { class: "grow" }, h("div", { class: "small muted" }, `${labelOf([...CONTACT_KINDS.slice(0, 4), ["note", "Note"], [e.kind, e.kind]], e.kind)}, ${inText(e.date)}`), h("div", { class: "pre" }, e.text)),
       h("button", { class: "icon", "aria-label": "Delete entry", onclick: attempt(() => change([remove("log", e.id)], "Entry deleted")) }, "×"))))));

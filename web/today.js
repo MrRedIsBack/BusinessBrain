@@ -95,7 +95,7 @@ function todayPage() {
     h("div", { class: "head" }, h("div", null, h("h1", null, new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })),
       h("p", { class: "muted", style: "margin-top:4px" }, !now ? (list.length ? "Nothing is due today. Pick something from Whenever?" : "Your list is clear.")
         : late === now ? `${plural(now, "thing is", "things are")} late.` : `${plural(now, "thing")} to do today${late ? `, including ${late} late` : ""}.`)),
-      h("button", { class: "btn", onclick: () => editPerson() }, "Add person")),
+      h("div", { class: "row" }, h("button", { class: "btn", onclick: () => newNote() }, "Write note"), h("button", { class: "btn", onclick: () => editPerson() }, "Add person"))),
     quickTask(),
     h("div", { class: "today" },
       h("div", { class: "stack", style: "gap:24px" },

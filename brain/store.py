@@ -33,6 +33,8 @@ TABLES = {
     "log": {"about": None, "date": None, "kind": "note", "text": ""},
     # A labelled line in the graph between any two people or companies.
     "links": {"a": None, "b": None, "label": ""},
+    # "linked" is a list of the people and companies a note is about.
+    "notes": {"title": "", "body": "", "tags": [], "linked": [], "pinned": False, "updated": "", "created": None},
     # Money. Net worth at any date is the sum of each account's latest balance by then.
     "accounts": {"name": "", "kind": "bank", "created": None},
     "balances": {"account_id": None, "date": None, "amount": 0},
@@ -98,6 +100,10 @@ def check_record(table, record):
             if not isinstance(value, list):
                 raise BrainError("Tags must be a list.")
             out[field] = list(dict.fromkeys(str(t).strip() for t in value if str(t).strip()))
+        elif field == "linked":
+            if not isinstance(value, list) or not all(isinstance(i, str) for i in value):
+                raise BrainError("The links of a note are not valid.")
+            out[field] = list(dict.fromkeys(value))
         elif field == "every_days":
             if value in ("", None, 0):
                 out[field] = None
@@ -112,9 +118,9 @@ def check_record(table, record):
         elif field == "day":
             if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 31):
                 raise BrainError("The day of the month must be 1 to 31.")
-        elif field == "active":
+        elif field in ("active", "pinned"):
             if not isinstance(value, bool):
-                raise BrainError("'active' must be true or false.")
+                raise BrainError(f"'{field}' must be true or false.")
         elif default is None:  # a reference to another record
             if value is not None and not isinstance(value, str):
                 raise BrainError(f"'{field}' in '{table}' is not valid.")
@@ -167,6 +173,8 @@ def drop_dangling(data):
     data["log"] = [e for e in data["log"] if e["about"] in nodes]
     data["links"] = [l for l in data["links"]
                      if l["a"] in nodes and l["b"] in nodes and l["a"] != l["b"]]
+    for note in data["notes"]:
+        note["linked"] = [i for i in note["linked"] if i in nodes]
     accounts = {a["id"] for a in data["accounts"]}
     data["balances"] = [b for b in data["balances"] if b["account_id"] in accounts]
     return data

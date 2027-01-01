@@ -1,7 +1,7 @@
 "use strict";
 // The knowledge graph: people, companies, and the lines between them.
 
-const graph = { nodes: new Map(), edges: [], x: 0, y: 0, zoom: 1, show: { contact: true, want: true, company: true, source: false },
+const graph = { nodes: new Map(), edges: [], x: 0, y: 0, zoom: 1, show: { contact: true, want: true, company: true, source: false, notes: false },
   hover: null, focus: null, connect: false, from: null, canvas: null, heat: 0, signature: "", frame: 0 };
 
 function graphBuild() {
@@ -22,6 +22,10 @@ function graphBuild() {
     const id = "source:" + p.source.toLowerCase();
     if (!nodes.has(id)) add(id, p.source, "source");
     join(p.id, id, "", true);
+  }
+  if (graph.show.notes) for (const n of D.notes) if (n.linked.some(id => nodes.has(id))) {
+    add(n.id, noteTitle(n), "note");
+    for (const id of n.linked) join(n.id, id, "", true);
   }
   const signature = JSON.stringify([[...nodes.keys()], edges.map(e => [e.a.id, e.b.id])]);
   const changed = signature !== graph.signature;
@@ -60,7 +64,7 @@ function graphFit() {
   graph.x = c.clientWidth / 2 - graph.zoom * (Math.max(...xs) + Math.min(...xs)) / 2;
   graph.y = c.clientHeight / 2 - graph.zoom * (Math.max(...ys) + Math.min(...ys)) / 2;
 }
-const radius = n => Math.min(17, 7 + n.degree * 1.3) * (n.kind === "source" ? 0.6 : 1);
+const radius = n => Math.min(17, 7 + n.degree * 1.3) * (["source", "note"].includes(n.kind) ? 0.6 : 1);
 
 function graphDraw() {
   const c = graph.canvas;
@@ -69,7 +73,7 @@ function graphDraw() {
   if (c.width !== Math.round(w * ratio) || c.height !== Math.round(t * ratio)) { c.width = Math.round(w * ratio); c.height = Math.round(t * ratio); }
   const g = c.getContext("2d"), css = getComputedStyle(document.documentElement), col = name => css.getPropertyValue(name).trim();
   const ink = col("--ink"), soft = col("--ink-2"), surface = col("--surface"), line = col("--line-strong");
-  const fill = { contact: col("--blue"), want: col("--orange"), company: col("--aqua"), source: line };
+  const fill = { contact: col("--blue"), want: col("--orange"), company: col("--aqua"), source: line, note: soft };
   g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, w, t);
   const at = n => [n.x * graph.zoom + graph.x, n.y * graph.zoom + graph.y];
   const center = graph.hover || graph.from || graph.focus, near = new Set([center]);
@@ -87,11 +91,11 @@ function graphDraw() {
     const [x, y] = at(n), r = radius(n) * Math.max(0.6, Math.min(1.3, graph.zoom));
     g.globalAlpha = center && !near.has(n.id) ? 0.25 : 1;
     g.beginPath();
-    if (n.kind === "company") g.roundRect(x - r, y - r, r * 2, r * 2, 4); else g.arc(x, y, n.kind === "want" ? r - 1.5 : r, 0, 7);
+    if (n.kind === "company" || n.kind === "note") g.roundRect(x - r, y - r, r * 2, r * 2, 4); else g.arc(x, y, n.kind === "want" ? r - 1.5 : r, 0, 7);
     if (n.kind === "want") { g.fillStyle = surface; g.fill(); g.lineWidth = 3.5; g.strokeStyle = fill.want; g.stroke(); }
     else { g.fillStyle = fill[n.kind]; g.fill(); }
     if (n.id === graph.focus || n.id === graph.from) { g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.lineWidth = 2; g.strokeStyle = ink; g.stroke(); }
-    if (graph.zoom > 0.45 || near.has(n.id)) label(n.name, x, y + r + 15, n.kind === "source" ? "italic 12px" : "600 12.5px", n.kind === "source" ? soft : ink);
+    if (graph.zoom > 0.45 || near.has(n.id)) label(n.name, x, y + r + 15, ["source", "note"].includes(n.kind) ? "italic 12px" : "600 12.5px", ["source", "note"].includes(n.kind) ? soft : ink);
   }
   // Say how things are connected, but only around the one you are looking at.
   if (center) for (const e of graph.edges) if (e.label && (e.a.id === center || e.b.id === center)) {
@@ -135,6 +139,7 @@ function graphPage() {
     if (empty && view.open) return closeDrawer();
     if (!click) return;
     if (click.kind === "source") { filters.text = click.name; filters.status = "all"; return go("people"); }
+    if (click.kind === "note") return openNote(click.id);
     if (!graph.connect) return openNode(click.id);
     if (!graph.from) { graph.from = click.id; hint.textContent = `Now click who ${click.name} is connected to.`; return graphDraw(); }
     const from = graph.from; connect(false);
@@ -153,7 +158,7 @@ function graphPage() {
   const toggle = (key, text, kind) => h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: graph.show[key], onchange: e => { graph.show[key] = e.target.checked; render(); } }), kind && h("span", { class: `mark ${kind}` }), text);
   const empty = !D.people.length && !D.companies.length;
   const page = h("div", { class: "page graph-page" }, h("div", { class: "head" }, h("h1", null, "Graph"), h("div", { class: "row" }, hint, h("button", { class: "btn", onclick: () => { graphFit(); graphDraw(); } }, "Fit"), button)),
-    h("div", { class: "row wrap", style: "gap:18px" }, toggle("contact", "Contacts", "contact"), toggle("want", "Want to know", "want"), toggle("company", "Companies", "company"), toggle("source", "Where you found them")),
+    h("div", { class: "row wrap", style: "gap:18px" }, toggle("contact", "Contacts", "contact"), toggle("want", "Want to know", "want"), toggle("company", "Companies", "company"), toggle("source", "Where you found them"), toggle("notes", "Notes")),
     h("div", { class: "graph-box" }, canvas, empty && h("div", { class: "empty" }, "Add a few people and companies, and the connections between them show up here.")));
   connect(false);
   requestAnimationFrame(() => { graphBuild(); graphDraw(); });

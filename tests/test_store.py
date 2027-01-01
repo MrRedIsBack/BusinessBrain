@@ -106,3 +106,23 @@ def test_unknown_fields_and_demo_data_are_valid():
     demo["people"][0]["favourite_tea"] = "green"
     assert check_brain(demo)["people"][0]["favourite_tea"] == "green"
     assert check_brain(build()) == build()
+
+
+def test_notes_are_saved_backed_up_and_unlinked(store, tmp_path):
+    store.batch([save("notes", id="n1", title="", body="Idea\n- [ ] try", linked=["p1", "p2", "gone"], tags=["x"])])
+    assert store.data["notes"][0]["linked"] == ["p1", "p2"]
+    store.batch([{"op": "delete", "table": "people", "id": "p2"}])
+    assert store.data["notes"][0]["linked"] == ["p1"]
+    store.export_to(tmp_path / "out.json")
+    other = Store(tmp_path / "other")
+    other.import_from(tmp_path / "out.json")
+    assert other.data["notes"] == store.data["notes"]
+
+
+def test_file_from_the_first_version_opens_unchanged(store):
+    old = json.loads(store.file.read_text("utf-8"))
+    del old["notes"]
+    store.file.write_text(json.dumps(old), "utf-8")
+    again = Store(store.folder)
+    assert not again.notice and again.data["notes"] == []
+    assert all(again.data[table] == old[table] for table in old)
