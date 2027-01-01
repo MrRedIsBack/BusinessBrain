@@ -17,6 +17,11 @@ What is late, what is due today, what is coming up, and what can happen whenever
 
 ![Today page](docs/today.png)
 
+### Notes
+Ideas, meeting notes and checklists. Notes save as I type and can be linked to people and companies, so they also show up on that person's page and in the graph. `#` makes a heading, `-` a list, `- [ ]` a checkbox and `**text**` bold.
+
+![Notes page](docs/notes.png)
+
 ### People and companies
 - A filled blue dot is an actual contact. An orange ring is someone I would like to know.
 - "Add several" takes a pasted list of names, which is handy for group chats.
@@ -49,7 +54,13 @@ pip install -r requirements.txt
 python app.py
 ```
 
+The `.exe` adds itself to the Start menu when it opens, so Windows search finds it. If you move the file, open it once from its new place.
+
+**To update:** close the app and replace the `.exe`, or get the new code and run `build.bat` again. Your data is kept somewhere else and stays as it is.
+
 Add `--demo` to either `app.py` or the `.exe` to look around with made-up data. Your own data is not touched.
+
+Dark mode follows Windows, and there is a switch at the bottom of the sidebar.
 
 ## My data
 
@@ -66,7 +77,8 @@ Add `--demo` to either `app.py` or the `.exe` to look around with made-up data. 
 | Ctrl K | Search everything |
 | N | New person |
 | A | New next action |
-| Ctrl 1 to 6 | Switch page |
+| W | Write a note |
+| Ctrl 1 to 7 | Switch page |
 | Esc | Close the details panel |
 
 ## Changing things
@@ -74,7 +86,7 @@ Add `--demo` to either `app.py` or the `.exe` to look around with made-up data. 
 | File | What is in it |
 | --- | --- |
 | `web/style.css` | The look. All colours are at the top. |
-| `web/today.js`, `people.js`, `graph.js`, `money.js` | One file for each page |
+| `web/today.js`, `notes.js`, `people.js`, `graph.js`, `money.js` | One file for each page |
 | `brain/store.py` | What is saved, and how |
 | `brain/notion.py` | The Notion import |
 | `app.py` | Opens the window |

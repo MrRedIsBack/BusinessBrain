@@ -55,6 +55,15 @@ def build():
            ("p_priya", -6, "note", "Asked the group for advice on pricing pilots."),
            ("c_lumo", -15, "note", "Pilot started with two teams.")]
     data["log"] = [dict(id=f"g_{n}", about=a, date=day(d), kind=k, text=t) for n, (a, d, k, t) in enumerate(log)]
+    data["notes"] = [
+        dict(id="n_1", title="Pilot pricing ideas", tags=["pricing"], linked=["p_maya", "c_lumo"], pinned=True, updated=day(-1) + "T10:00:00.000Z",
+             body="## What we know\nTwo teams use it every week. **Nobody has asked about price yet.**\n\n## Options\n- Flat fee for the quarter\n- Per team, with a cap\n\n"
+                  "## Before the next call\n- [x] Ask Maya who signs off\n- [ ] Draft a one-page summary\n- [ ] Pick one option to lead with\n\n> Keep it simple enough to explain in one sentence."),
+        dict(id="n_2", title="Questions for Priya", tags=["intro"], linked=["p_priya"], updated=day(-3) + "T10:00:00.000Z",
+             body="- How did they choose their first pilot customers?\n- What would they do differently?"),
+        dict(id="n_3", title="Book list", tags=["learning"], updated=day(-12) + "T10:00:00.000Z",
+             body="- [ ] Something on negotiation\n- [x] The one Theo lent me"),
+    ]
     add_money(data)
     return check_brain(data)
 

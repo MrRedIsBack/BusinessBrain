@@ -24,6 +24,17 @@ jobs:
           if (-not $app.WaitForExit(150000)) { $app.Kill(); throw "The app did not finish its self-test" }
           Get-Content self-test.json
           if ((Get-Content self-test.json | ConvertFrom-Json).ok -ne $true) { throw "Self-test failed" }
+      - name: Building again while the app is open must stop with a clear message
+        shell: pwsh
+        run: |
+          $app = Start-Process dist\BusinessBrain.exe -ArgumentList "--demo" -PassThru
+          Start-Sleep 5
+          $out = cmd /c "build.bat < nul"
+          $code = $LASTEXITCODE
+          taskkill /F /T /PID $app.Id | Out-Null
+          $out
+          if ($code -ne 1 -or -not ("$out" -match "still open")) { throw "build.bat did not notice the open app" }
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: BusinessBrain-windows

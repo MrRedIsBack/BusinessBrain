@@ -7,9 +7,11 @@ import json
 import shutil
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
+from brain import windows
 from brain.api import Api
 from brain.demo import build
 from brain.store import Store
@@ -46,6 +48,9 @@ def main():
         js_api=Api(store, ask_open, ask_save), width=1280, height=840, min_size=(900, 600),
         text_select=True, zoomable=True)
 
+    if not demo:
+        threading.Thread(target=windows.add_to_start_menu, daemon=True).start()
+
     result = {}
     webview.start(check, (window, store, result)) if self_test else webview.start()
     if demo:
@@ -73,7 +78,9 @@ def check(window, store, result):
             time.sleep(0.5)
         result["page"] = answer
         result["saved"] = any(p["name"] == "Self Test" for p in Store(store.folder).data["people"])
-        result["ok"] = answer == "ok" and result["saved"]
+        result["notes"] = any(n["body"] == "Self test" for n in Store(store.folder).data["notes"])
+        result["start_menu"] = windows.add_to_start_menu()
+        result["ok"] = answer == "ok" and result["saved"] and result["notes"] and result["start_menu"]
     except Exception as error:
         result["ok"], result["error"] = False, repr(error)
     finally:

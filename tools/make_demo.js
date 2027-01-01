@@ -14,6 +14,7 @@ const docs = path.join(__dirname, "..", "docs"), frames = fs.mkdtempSync(path.jo
   const still = async name => { await page.mouse.move(5, 750); await page.waitForTimeout(300); await page.screenshot({ path: path.join(docs, name) }); };
 
   await still("today.png");
+  await nav("Notes"); await still("notes.png");
   await nav("Graph"); await page.evaluate(() => openNode("p_priya")); await still("graph.png");
   await nav("Money"); await page.click('[aria-label="Previous month"]'); await still("money.png");
   await page.evaluate(() => { document.querySelector("#main").scrollTop = 660; }); await still("bills.png");
