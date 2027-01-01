@@ -1,0 +1,14 @@
+# Personal data never belongs in this public repository.
+private/
+*.json
+*.zip
+*.csv
+
+# Built or temporary files
+build/
+dist/
+*.exe
+*.spec
+.venv/
+__pycache__/
+.pytest_cache/
