@@ -38,7 +38,7 @@ Net worth over time, money in and out for each month, where it went, and every t
 
 ## Get the app
 
-**Download it:** open the [Actions page](../../actions/workflows/build.yml), click the newest run with a green tick, and download `BusinessBrain-windows` at the bottom. You need to be signed in to GitHub. Unzip it and run `BusinessBrain.exe`. Windows may warn you because the app is not signed: choose "More info", then "Run anyway".
+**Download it:** get `BusinessBrain.exe` from the [latest release](../../releases/latest) and run it. Windows may warn you because the app is not signed: choose "More info", then "Run anyway".
 
 **Or build it yourself:** install [Python](https://www.python.org/downloads/) 3.11 or newer, then double-click `build.bat`. The app appears at `dist\BusinessBrain.exe`.
 
