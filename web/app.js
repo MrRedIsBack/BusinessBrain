@@ -3,7 +3,7 @@
 
 const info = { version: "", folder: "", dark: false };
 const isDark = () => D.settings.theme === "system" ? info.dark || matchMedia("(prefers-color-scheme: dark)").matches : D.settings.theme === "dark";
-const PAGES = [["today", "Today", todayPage], ["notes", "Notes", notesPage], ["people", "People", peoplePage], ["companies", "Companies", companiesPage], ["graph", "Graph", graphPage], ["money", "Money", moneyPage], ["data", "Your data", dataPage]];
+const PAGES = [["today", "Today", todayPage], ["notes", "Notes", notesPage], ["people", "People", peoplePage], ["companies", "Companies", companiesPage], ["graph", "Graph", graphPage], ["money", "Money", moneyPage], ["settings", "Settings", settingsPage]];
 
 function render() {
   const main = $("#main"), scroll = main.scrollTop;
@@ -12,8 +12,7 @@ function render() {
   view.drawnOn = today();
   const urgent = urgentCount();
   $("#nav").replaceChildren(h("div", { class: "brand" }, "BusinessBrain"), h("button", { class: "search", onclick: openSearch }, h("span", null, "Search"), h("span", null, "Ctrl K")),
-    ...PAGES.map(([id, name]) => h("button", { "aria-current": view.page === id ? "page" : null, onclick: () => go(id) }, name, id === "today" && urgent ? h("span", { class: "count", "aria-label": `${urgent} due` }, urgent) : null)),
-    h("button", { class: "theme", onclick: attempt(() => change([{ op: "settings", values: { theme: isDark() ? "light" : "dark" } }])) }, isDark() ? "Light mode" : "Dark mode"));
+    ...PAGES.map(([id, name]) => h("button", { "aria-current": view.page === id ? "page" : null, onclick: () => go(id) }, name, id === "today" && urgent ? h("span", { class: "count", "aria-label": `${urgent} due` }, urgent) : null)));
   main.replaceChildren(PAGES.find(([id]) => id === view.page)[2]());
   main.scrollTop = scroll;
   renderDrawer();
@@ -44,10 +43,11 @@ function openSearch() {
   paint(); input.focus();
 }
 
-function dataPage() {
+function settingsPage() {
   const set = values => attempt(() => change([{ op: "settings", values }]))();
   const row = (title, text, ...buttons) => h("div", { class: "card row between wrap", style: "gap:14px" }, h("div", { class: "grow", style: "min-width:280px" }, h("h2", null, title), h("p", { class: "muted small" }, text)), h("div", { class: "row" }, buttons));
-  return h("div", { class: "page", style: "max-width:800px" }, h("h1", null, "Your data"),
+  return h("div", { class: "page", style: "max-width:800px" }, h("h1", null, "Settings"),
+    row("Light or dark", "Follow Windows, or choose one.", segmented([["system", "Windows"], ["light", "Light"], ["dark", "Dark"]], D.settings.theme, v => set({ theme: v }), "Theme")),
     row("Download a backup", "Saves everything (notes, people, companies, actions, money) into one JSON file.", h("button", { class: "btn main", onclick: attempt(async () => { await flushNotes(); const r = await call("export"); if (!r.cancelled) toast(`Saved to ${r.path}`); }) }, "Download JSON")),
     row("Load a backup", "Replaces everything here with a JSON backup. What you have now is saved first.", h("button", { class: "btn", onclick: () => ask("Load a backup?", "This replaces everything in the app. A copy of what you have now is kept in the backups folder.", "Choose file", async () => {
       await flushNotes(); const r = await call("restore"); if (!r.cancelled) { D = r.data; view.open = null; render(); toast("Backup loaded", true); }
@@ -55,7 +55,6 @@ function dataPage() {
     row("Bring in from Notion", "Reads a Notion export (.zip or .csv): contacts, monthly spending and income, and account balances.", h("button", { class: "btn", onclick: importNotion }, "Choose export")),
     row("Windows search", "The app adds itself to the Start menu each time it opens, so searching for BusinessBrain finds it. If you move the .exe, open it once from its new place."),
     row("Automatic backups", `A copy is kept for each day you use the app, for the last 30 days. Everything stays on this computer, in ${info.folder}`, h("button", { class: "btn", onclick: attempt(() => call("open_folder")) }, "Open folder")),
-    row("Look", "Follow Windows, or choose.", segmented([["system", "Windows"], ["light", "Light"], ["dark", "Dark"]], D.settings.theme, v => set({ theme: v }), "Theme")),
     row("Currency", "Only changes the symbol, not the amounts.", h("select", { "aria-label": "Currency", onchange: e => set({ currency: e.target.value }) }, [...new Set(["GBP", "EUR", "USD", D.settings.currency])].map(c => h("option", { value: c, selected: c === D.settings.currency }, c)))),
     h("p", { class: "small muted" }, `BusinessBrain ${info.version}. Shortcuts: Ctrl K to search, N for a new person, A for a new action, W to write a note, Ctrl 1 to 7 for pages.`));
 }
