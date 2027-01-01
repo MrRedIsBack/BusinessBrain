@@ -60,12 +60,12 @@ The `.exe` adds itself to the Start menu when it opens, so Windows search finds 
 
 Add `--demo` to either `app.py` or the `.exe` to look around with made-up data. Your own data is not touched.
 
-Dark mode follows Windows, and there is a switch at the bottom of the sidebar.
+Dark mode follows Windows, and you can change it in Settings.
 
 ## My data
 
 - Everything is in one readable file: `%APPDATA%\BusinessBrain\brain.json`. Nothing is sent anywhere.
-- **Your data > Download JSON** saves a full backup. **Load JSON** brings one back, and keeps a copy of what was there before.
+- **Settings > Download JSON** saves a full backup. **Load JSON** brings one back, and keeps a copy of what was there before.
 - A copy is also kept for each day the app is used, for the last 30 days.
 - **Bring in from Notion** reads a Notion export ("Markdown & CSV") with contacts, monthly spending and income, or account balances.
 - This repository is public, so `.gitignore` leaves out `private/` and all JSON, CSV and zip files.
