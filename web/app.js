@@ -6,7 +6,7 @@ const isDark = () => D.settings.theme === "system" ? info.dark || matchMedia("(p
 const PAGES = [["today", "Today", todayPage], ["goals", "Goals", goalsPage], ["notes", "Notes", notesPage], ["people", "People", peoplePage], ["companies", "Companies", companiesPage], ["graph", "Graph", graphPage], ["money", "Money", moneyPage], ["skills", "Skills", skillsPage], ["settings", "Settings", settingsPage]];
 
 function render() {
-  const main = $("#main"), scroll = main.scrollTop;
+  const main = $("#main"), scroll = main.scrollTop, kept = new Map([...main.querySelectorAll("[data-keep]")].map(el => [el.dataset.keep, el.scrollTop]));
   document.documentElement.dataset.theme = isDark() ? "dark" : "light";
   hideTip();
   view.drawnOn = today();
@@ -14,6 +14,7 @@ function render() {
   $("#nav").replaceChildren(h("div", { class: "brand" }, "BusinessBrain"), h("button", { class: "search", onclick: openSearch }, h("span", null, "Search"), h("span", null, "Ctrl K")),
     ...PAGES.map(([id, name]) => h("button", { "aria-current": view.page === id ? "page" : null, onclick: () => go(id) }, name, id === "today" && urgent ? h("span", { class: "count", "aria-label": `${urgent} due` }, urgent) : null)));
   main.replaceChildren(PAGES.find(([id]) => id === view.page)[2]());
+  for (const el of main.querySelectorAll("[data-keep]")) el.scrollTop = kept.get(el.dataset.keep) || 0;
   main.scrollTop = scroll;
   renderDrawer();
 }

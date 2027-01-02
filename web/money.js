@@ -200,13 +200,13 @@ const hiddenTag = () => h("span", { class: "tag", style: "margin-left:7px", titl
 const stat = (label, value) => h("div", { class: "stat" }, h("span", { class: "small muted" }, label), h("b", null, value));
 const showHidden = on => attempt(() => change([{ op: "settings", values: { show_hidden: on } }]))();
 
-// The expenses or the income of one month.
+// The expenses or the income of one month. A long list scrolls inside its own box.
 function transactionList(type) {
   const all = D.transactions.map((t, i) => [t, i]).filter(([t]) => t.type === type && t.date.startsWith(cash.month)).sort((a, b) => b[0].date.localeCompare(a[0].date) || b[1] - a[1]).map(x => x[0]);
   const list = all.filter(counted), away = all.filter(t => !counted(t));
   return h("section", { class: "stack" }, h("div", { class: "row between" }, h("h2", null, type === "income" ? "Income" : "Expenses"), h("span", { class: "strong num" }, money(sum(list.map(t => t.amount))))), quickMoney(type),
-    list.length ? h("div", { class: "table-wrap" }, h("table", null, h("tbody", null, list.map(t => h("tr", { class: "click", onclick: () => editTransaction(t) }, h("td", { class: "small muted", style: "width:76px;padding-right:0" }, shortDate(t.date)),
-      h("td", null, h("button", { class: "text-btn", onclick: e => { e.stopPropagation(); editTransaction(t); } }, t.name), t.hidden && hiddenTag(), (t.category || t.note) && h("div", { class: "small muted" }, [t.category, t.note].filter(Boolean).join(" · "))), h("td", { class: "num" }, money(t.amount)))))))
+    list.length ? h("div", { class: "table-wrap scroll", "data-keep": `${type} ${cash.month}` }, h("table", null, h("tbody", null, list.map(t => h("tr", { class: "click", onclick: () => editTransaction(t) }, h("td", { class: "small muted", style: "width:90px" }, shortDate(t.date)),
+      h("td", null, h("button", { class: "text-btn", onclick: e => { e.stopPropagation(); editTransaction(t); } }, t.name), t.hidden && hiddenTag(), t.note && h("div", { class: "small muted" }, t.note)), h("td", { style: "width:220px" }, t.category && h("span", { class: "tag" }, t.category)), h("td", { class: "num", style: "width:120px" }, money(t.amount)))))))
       : h("p", { class: "small muted" }, `${type === "income" ? "No income" : "No expenses"} in ${monthName(cash.month)}.`),
     away.length ? h("button", { class: "text-btn small muted", style: "justify-self:start", onclick: () => showHidden(true) }, `${plural(away.length, "hidden payment")} not shown (${money(sum(away.map(t => t.amount)))}). Show`) : null);
 }
@@ -233,7 +233,7 @@ function moneyPage() {
       monthChart(months, cash.month, pick), asTable(["Month", "In", "Out", "Kept"], months.slice().reverse().map(m => [monthName(m.month), money(m.income), money(m.expense), money(sum([m.income, -m.expense]))]))),
     h("div", { class: "card stack" }, h("div", { class: "row between" }, stat("Money in", money(earned)), stat("Money out", money(spent)), stat(earned >= spent ? "Kept" : "Overspent", money(Math.abs(sum([earned, -spent]))))),
       h("h3", null, "Where it went"), rows.length ? categoryBars(rows) : h("p", { class: "muted small" }, `No spending in ${monthName(cash.month)}.`)))),
-    h("div", { class: "two even" }, transactionList("expense"), transactionList("income")),
+    transactionList("expense"), transactionList("income"),
     plannedSection(), recurringTable());
 }
 
