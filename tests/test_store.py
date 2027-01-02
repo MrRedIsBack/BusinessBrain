@@ -126,3 +126,32 @@ def test_file_from_the_first_version_opens_unchanged(store):
     again = Store(store.folder)
     assert not again.notice and again.data["notes"] == []
     assert all(again.data[table] == old[table] for table in old)
+
+
+def test_goals_skills_and_planned_payments(store):
+    store.batch([save("goals", id="o1", title="Get a job", target=3), save("skills", id="k1", name="SQL", status="learn"),
+                 save("actions", id="a5", title="Apply", part_of="o1"), save("actions", id="a6", title="Course", part_of="k1"),
+                 save("planned", id="r1", name="Rent", amount=500, due="2027-02-01"), save("planned", id="r2", name="Deposit", amount=90)])
+    assert Store(store.folder).data == store.data
+    assert store.data["planned"][1]["due"] is None and store.data["planned"][0]["hidden"] is False
+    store.batch([{"op": "delete", "table": "goals", "id": "o1"}])
+    parts = {a["id"]: a["part_of"] for a in store.data["actions"]}
+    assert parts["a5"] is None and parts["a6"] == "k1"
+    for bad in (save("goals", id="o2", title="x", target="lots"), save("skills", id="k2", name="x", level="god"),
+                save("planned", id="r3", name="x", amount=-1), save("planned", id="r4", name="x", hidden="yes")):
+        with pytest.raises(BrainError):
+            store.batch([bad])
+
+
+def test_file_from_before_goals_opens(store):
+    old = json.loads(store.file.read_text("utf-8"))
+    for table in ("goals", "skills", "planned"):
+        del old[table]
+    for action in old["actions"]:
+        del action["part_of"]
+    del old["settings"]["show_hidden"]
+    old["transactions"] = [dict(id="t1", name="Tea", type="expense", amount=2, date="2026-12-01", category="", note="")]
+    store.file.write_text(json.dumps(old), "utf-8")
+    again = Store(store.folder)
+    assert not again.notice and again.data["goals"] == [] and again.data["settings"]["show_hidden"] is False
+    assert again.data["transactions"][0]["hidden"] is False and again.data["actions"][0]["part_of"] is None

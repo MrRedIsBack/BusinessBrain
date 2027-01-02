@@ -29,7 +29,6 @@ function editPerson(existing, preset = {}) {
       ...(isNew ? [{ key: "next", label: "First next step (optional)", hint: "e.g. Reply to their post", full: true }, { key: "due", label: "When?", type: "when" }] : []),
       { key: "email", label: "Email" }, { key: "phone", label: "Phone" },
       { key: "link", label: "LinkedIn or other link" }, { key: "tags", label: "Industry and tags", type: "tags", hint: "Separate with commas" },
-      { key: "every_days", label: "Keep in touch every … days", type: "number", min: 1, hint: "e.g. 30" },
       { key: "notes", label: "Notes", type: "long" }],
     values: existing ? { ...existing, company: (company(existing.company_id) || {}).name } : { status: "want", ...preset },
     save: async v => {
@@ -106,10 +105,10 @@ function peoplePage() {
       && matches(filters.text, p.name, p.role, p.source, p.notes, p.email, p.tags.join(" "), (company(p.company_id) || {}).name || "")).sort(byName);
     body.replaceChildren(!list.length ? h("div", { class: "card empty" }, D.people.length ? "Nobody matches." : "Nobody here yet. Add one person, or paste a list of names from a group chat.",
       !D.people.length && h("button", { class: "btn main", onclick: () => editPerson() }, "Add person"))
-      : h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, ["Name", "Role", "Tags", "From", "Last contact", "Next step"].map(t => h("th", null, t)))),
+      : h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, ["Name", "Role", "Tags", "From", "Next step"].map(t => h("th", null, t)))),
         h("tbody", null, list.map(p => h("tr", { class: "click", onclick: () => openNode(p.id) }, h("td", null, who(p, true)),
           h("td", null, p.role, company(p.company_id) && h("div", { class: "small muted" }, company(p.company_id).name)), h("td", null, tags(p.tags)),
-          h("td", { class: "small muted" }, p.source), h("td", { class: "small" }, lastContact(p.id) ? when(lastContact(p.id)) : h("span", { class: "muted" }, "Not logged")), h("td", null, nextCell(p.id))))))));
+          h("td", { class: "small muted" }, p.source), h("td", null, nextCell(p.id))))))));
   }
   paint();
   return h("div", { class: "page" }, h("div", { class: "head" }, h("h1", null, "People"), h("div", { class: "row" },
@@ -209,8 +208,7 @@ function renderDrawer() {
     h("div", { style: "margin:12px 0" }, segmented(isPerson ? PERSON_STATUS : COMPANY_STATUS, n.status, s => attempt(() => change([put(table, { id: n.id, status: s })], "Moved"))(), "Status")),
     h("div", { class: "stack", style: "gap:4px" },
       isPerson && line("From", n.source), line("Email", n.email && webLink(`mailto:${n.email}`)), line("Phone", n.phone && webLink(`tel:${n.phone.replace(/[^\d+]/g, "")}`)),
-      line("Link", n.link && webLink(n.link)), line("Website", n.website && webLink(n.website)), line("Tags", n.tags.length ? tags(n.tags) : null),
-      line("Keep in touch", n.every_days && `Every ${plural(n.every_days, "day")}`), isPerson && line("Last contact", lastContact(n.id) ? when(lastContact(n.id)) : "Not logged")),
+      line("Link", n.link && webLink(n.link)), line("Website", n.website && webLink(n.website)), line("Tags", n.tags.length ? tags(n.tags) : null)),
     n.notes && h("p", { class: "pre", style: "margin-top:12px" }, n.notes),
     h("section", null, h("div", { class: "row between" }, h("h2", null, "Next steps"), h("button", { onclick: () => editAction(null, n.id) }, "Add")),
       actions.length ? h("div", null, actions.map(a => actionRow(a, { hideWho: true }))) : h("p", { class: "small muted" }, "Nothing planned.")),

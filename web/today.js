@@ -1,17 +1,18 @@
 "use strict";
-// The daily list: what to do next, and who is slipping through the cracks.
+// The daily list: what to do next, and what has no next step yet.
 
 const CONTACT_KINDS = [["message", "Message"], ["call", "Call"], ["met", "Met"], ["email", "Email"], ["note", "Just a note"]];
 
-function editAction(action, about) {
-  const isNew = !action;
+function editAction(action, about, part) {
+  const isNew = !action, parts = [...D.goals.filter(g => !g.done || g.id === (action || {}).part_of).map(g => [g.id, `Goal: ${g.title}`]), ...D.skills.map(s => [s.id, `Skill: ${s.name}`])];
   formDialog({
     title: isNew ? "New next action" : "Edit action",
     fields: [{ key: "title", label: "What needs doing?", full: true, required: true },
       { key: "about", label: "Who is it about? (optional)", type: "node", full: true },
+      ...(parts.length ? [{ key: "part_of", label: "A step towards (optional)", type: "select", options: [["", "Nothing in particular"], ...parts], full: true }] : []),
       { key: "due", label: "When?", type: "when" }],
-    values: action || { about, due: today() },
-    save: v => change([put("actions", { id: isNew ? newId() : action.id, ...v })], isNew ? "Added" : "Saved"),
+    values: action || { about, part_of: part, due: today() },
+    save: ({ part_of = null, ...rest }) => { const v = { ...rest, part_of: part_of || null }; return change([put("actions", { id: isNew ? newId() : action.id, ...v })], isNew ? "Added" : "Saved"); },
     extra: isNew ? [] : [["Delete", () => change([remove("actions", action.id)], "Action deleted"), true]],
   });
 }
@@ -43,24 +44,19 @@ function completeAction(action) {
 }
 
 function actionRow(action, { hideWho } = {}) {
-  const about = node(action.about), late = action.due && action.due < today();
+  const about = node(action.about), part = partOf(action.part_of), late = action.due && action.due < today();
   const moveTo = (due, text) => h("button", { onclick: attempt(() => change([put("actions", { id: action.id, due })], "Moved")) }, text);
   return h("div", { class: "action" },
     h("button", { class: "tick", "aria-label": `Mark done: ${action.title}`, onclick: () => completeAction(action) }),
     h("div", { class: "what" }, h("button", { class: "text-btn", onclick: () => editAction(action) }, action.title),
-      about && !hideWho && h("div", { class: "small muted row", style: "gap:4px;align-items:baseline" }, who(about), about.company_id && h("span", null, company(about.company_id).name))),
+      about && !hideWho && h("div", { class: "small muted row", style: "gap:4px;align-items:baseline" }, who(about), about.company_id && h("span", null, company(about.company_id).name)),
+      part && !hideWho && h("button", { class: "text-btn small muted", style: "display:block", onclick: () => go(part.title ? "goals" : "skills") }, part.title ? `Goal: ${part.title}` : `Skill: ${part.name}`)),
     h("div", { class: "tools" }, moveTo(addDays(today(), 1), "Tomorrow"), moveTo(addDays(today(), 7), "+1 week"), action.due && !hideWho && moveTo(null, "Whenever")),
     h("span", { class: `due ${late ? "late" : ""}` }, when(action.due)));
 }
 
-// People whose "keep in touch" time has run out and who have nothing planned.
-function losingTouch() {
-  return D.people.filter(p => p.every_days && !nextAction(p.id)).map(p => {
-    const last = lastContact(p.id) || p.created || today();
-    return { person: p, last, over: daysBetween(last, today()) - p.every_days };
-  }).filter(x => x.over >= 0).sort((a, b) => b.over - a.over);
-}
-const billsDue = days => D.recurring.filter(r => r.active && r.next <= addDays(today(), days)).sort((a, b) => a.next.localeCompare(b.next));
+const billsDue = days => [...D.recurring.filter(r => r.active).map(r => [r.next, () => billRow(r)]), ...D.planned.filter(p => p.due).map(p => [p.due, () => plannedRow(p)])]
+  .filter(([date]) => date <= addDays(today(), days)).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]());
 const urgentCount = () => openActions().filter(a => a.due && a.due <= today()).length;
 
 function quickTask() {
@@ -85,7 +81,7 @@ function todayPage() {
     ["Whenever", list.filter(a => !a.due)], ["Later", list.filter(a => a.due > addDays(t, 7))],
   ];
   const late = groups[0][1].length, now = late + groups[1][1].length;
-  const touch = losingTouch(), bills = billsDue(7);
+  const bills = billsDue(7), stuck = D.goals.filter(g => !g.done && !stepsOf(g.id).some(a => !a.done));
   const idle = D.people.filter(p => p.status === "want" && !nextAction(p.id)).sort(byName);
   const doneToday = D.actions.filter(a => a.done === t);
   const side = (title, hint, items) => items.length ? h("section", null, h("h2", null, title), h("p", { class: "small muted", style: "margin-bottom:8px" }, hint), items) : null;
@@ -106,11 +102,10 @@ function todayPage() {
           h("button", { class: "tick done", "aria-label": `Put back: ${a.title}`, title: "Put back", onclick: attempt(() => change([put("actions", { id: a.id, done: null })], "Put back")) }),
           h("span", { class: "what muted" }, a.title)))) : null),
       h("div", { class: "stack", style: "gap:26px" },
-        side("Losing touch", "It has been longer than you wanted.", [...touch.slice(0, 6).map(x => h("div", { class: "side-item" },
-          h("div", null, who(x.person), h("div", { class: "small muted" }, lastContact(x.person.id) ? `Last contact ${inText(x.last)}` : "No contact logged")),
-          h("button", { class: "btn small", onclick: () => editAction(null, x.person.id) }, "Plan"))), ...more(touch)]),
+        side("Goals without a step", "Pick one thing to do for each.", [...stuck.slice(0, 6).map(g => h("div", { class: "side-item" },
+          h("button", { class: "text-btn", onclick: () => go("goals") }, g.title), h("button", { class: "btn small", onclick: () => editAction(null, null, g.id) }, "Plan"))), ...more(stuck)]),
         side("No next step", "You want to know them, but nothing is planned.", [...idle.slice(0, 6).map(p => h("div", { class: "side-item" },
           h("div", null, who(p), h("div", { class: "small muted" }, p.source || p.role)), h("button", { class: "btn small", onclick: () => editAction(null, p.id) }, "Plan"))), ...more(idle)]),
-        side("Bills this week", "Mark them paid to add them to your spending.", bills.map(billRow)),
-        !touch.length && !idle.length && !bills.length ? h("p", { class: "small muted" }, "People you are losing touch with, and bills about to go out, will show up here.") : null)));
+        side("Payments this week", "Mark them off once they happen.", bills),
+        !stuck.length && !idle.length && !bills.length ? h("p", { class: "small muted" }, "Goals with no next step, and payments about to happen, will show up here.") : null)));
 }

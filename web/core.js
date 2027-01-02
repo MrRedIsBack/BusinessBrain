@@ -104,7 +104,7 @@ const markKind = n => company(n.id) ? "company" : n.status;
 const openActions = () => D.actions.filter(a => !a.done);
 const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.title.localeCompare(b.title);
 const nextAction = id => openActions().filter(a => a.about === id).sort(byDue)[0];
-const lastContact = id => D.log.filter(e => e.about === id && e.kind !== "note").map(e => e.date).sort().pop();
+const partOf = id => D.goals.find(g => g.id === id) || D.skills.find(s => s.id === id);
 
 const mark = n => h("span", { class: `mark ${markKind(n)}`, title: { contact: "Contact", want: "Want to know", company: "Company" }[markKind(n)] });
 const who = (n, strong) => h("button", { class: `text-btn who ${strong ? "strong" : ""}`, onclick: e => { e.stopPropagation(); openNode(n.id); } }, mark(n), n.name);

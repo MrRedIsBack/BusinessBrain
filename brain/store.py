@@ -28,7 +28,12 @@ TABLES = {
         "tags": [], "notes": "", "created": None,
     },
     # Something to do. No "due" means "whenever"; "about" is a person or company id.
-    "actions": {"title": "", "about": None, "due": None, "done": None, "created": None},
+    # "part_of" is the goal or skill it is a step towards.
+    "actions": {"title": "", "about": None, "part_of": None, "due": None, "done": None, "created": None},
+    # Progress is current / target when there is a target, otherwise the steps that are done.
+    "goals": {"title": "", "area": "", "why": "", "due": None, "done": None, "target": None, "current": None, "unit": "", "created": None},
+    # "proof" is an example to tell in an interview or put on a CV.
+    "skills": {"name": "", "status": "have", "level": "good", "category": "", "proof": "", "notes": "", "created": None},
     # Something that happened with a person or company.
     "log": {"about": None, "date": None, "kind": "note", "text": ""},
     # A labelled line in the graph between any two people or companies.
@@ -38,11 +43,14 @@ TABLES = {
     # Money. Net worth at any date is the sum of each account's latest balance by then.
     "accounts": {"name": "", "kind": "bank", "created": None},
     "balances": {"account_id": None, "date": None, "amount": 0},
-    "transactions": {"name": "", "type": "expense", "amount": 0, "date": None, "category": "", "note": ""},
+    # Hidden payments count towards net worth but not towards money in and out.
+    "transactions": {"name": "", "type": "expense", "amount": 0, "date": None, "category": "", "note": "", "hidden": False},
+    # Single payments still to come, such as the rent that is left. Paying one turns it into a transaction.
+    "planned": {"name": "", "type": "expense", "amount": 0, "due": None, "category": "", "hidden": False, "created": None},
     # Things that stay the same each month. "day" remembers e.g. the 31st across short months.
     "recurring": {
         "name": "", "kind": "subscription", "amount": 0, "every": "month",
-        "next": None, "day": None, "category": "", "active": True, "created": None,
+        "next": None, "day": None, "category": "", "active": True, "hidden": False, "created": None,
     },
 }
 CHOICES = {
@@ -50,14 +58,18 @@ CHOICES = {
     ("companies", "status"): ("watching", "target", "active", "past"),
     ("accounts", "kind"): ("bank", "savings", "investment", "cash", "debt"),
     ("transactions", "type"): ("expense", "income"),
+    ("planned", "type"): ("expense", "income"),
+    ("skills", "status"): ("have", "learn"),
+    ("skills", "level"): ("basic", "good", "strong"),
     ("recurring", "kind"): ("subscription", "bill", "income"),
     ("recurring", "every"): ("week", "month", "year"),
 }
 REQUIRED = {"people": "name", "companies": "name", "actions": "title",
-            "accounts": "name", "transactions": "name", "recurring": "name"}
+            "accounts": "name", "transactions": "name", "recurring": "name",
+            "planned": "name", "goals": "title", "skills": "name"}
 DATES = ("due", "done", "date", "created", "next")
 MUST_HAVE_DATE = (("balances", "date"), ("transactions", "date"), ("recurring", "next"), ("log", "date"))
-SETTINGS = {"theme": "system", "currency": "GBP"}
+SETTINGS = {"theme": "system", "currency": "GBP", "show_hidden": False}
 
 
 class BrainError(Exception):
@@ -115,10 +127,13 @@ def check_record(table, record):
             if value < 0 and table != "balances":
                 raise BrainError("Use a positive amount, and choose whether it is money in or out.")
             out[field] = round(value, 2)
+        elif field in ("target", "current"):
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value < 1e12):
+                raise BrainError("Progress must be a number, zero or more.")
         elif field == "day":
             if value is not None and (isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 31):
                 raise BrainError("The day of the month must be 1 to 31.")
-        elif field in ("active", "pinned"):
+        elif field in ("active", "pinned", "hidden"):
             if not isinstance(value, bool):
                 raise BrainError(f"'{field}' must be true or false.")
         elif default is None:  # a reference to another record
@@ -164,12 +179,15 @@ def drop_dangling(data):
     """Nothing may point at a person or company that does not exist."""
     companies = {c["id"] for c in data["companies"]}
     nodes = companies | {p["id"] for p in data["people"]}
+    parts = {x["id"] for x in data["goals"] + data["skills"]}
     for person in data["people"]:
         if person["company_id"] not in companies:
             person["company_id"] = None
     for action in data["actions"]:
         if action["about"] not in nodes:
             action["about"] = None
+        if action["part_of"] not in parts:
+            action["part_of"] = None
     data["log"] = [e for e in data["log"] if e["about"] in nodes]
     data["links"] = [l for l in data["links"]
                      if l["a"] in nodes and l["b"] in nodes and l["a"] != l["b"]]
