@@ -4,7 +4,7 @@
 
 # <img src="docs/icon.png" width="36" alt=""> BusinessBrain
 
-I treat myself as a business, so I need somewhere to track people, follow-ups and money. Notion never quite fit, so this is my own version: a small Windows desktop app that keeps everything in one file on my computer.
+I treat myself as a business, so I need somewhere to track goals, people, follow-ups, skills and money. Notion never quite fit, so this is my own version: a small Windows desktop app that keeps everything in one file on my computer.
 
 ![Adding someone from a group chat, finding them in the graph, finishing a follow-up and checking the money page](docs/demo.gif)
 
@@ -13,9 +13,14 @@ I treat myself as a business, so I need somewhere to track people, follow-ups an
 ## What it does
 
 ### Today
-What is late, what is due today, what is coming up, and what can happen whenever. Ticking something off asks how it went and what the next step is, so nobody quietly drops off the list. The side shows people I'm losing touch with, people I want to know but have no plan for, and bills about to go out.
+What is late, what is due today, what is coming up, and what can happen whenever. Ticking something off asks how it went and what the next step is, so nobody quietly drops off the list. The side shows goals and people with no next step, and payments about to happen.
 
 ![Today page](docs/today.png)
+
+### Goals
+What I want to achieve, why, and by when. Progress is either a number I update (£5,200 of £9,000) or the steps I have finished. Steps are normal actions, so they also show up on Today.
+
+![Goals page](docs/goals.png)
 
 ### Notes
 Ideas, meeting notes and checklists. Notes save as I type and can be linked to people and companies, so they also show up on that person's page and in the graph. `#` makes a heading, `-` a list, `- [ ]` a checkbox and `**text**` bold.
@@ -36,10 +41,22 @@ People and companies with the connections between them. Opening someone I don't 
 ![Graph page](docs/graph.png)
 
 ### Money
-Net worth over time, money in and out for each month, where it went, and every transaction. Subscriptions and bills have their own table with the monthly and yearly total. Clicking "Paid" adds the payment to that month and moves to the next date.
+Net worth over time, money in and out for each month, where it went, and separate lists for expenses and income.
+
+- **Net worth** is my last balance update plus every payment since then. Updating the balances starts again from the real numbers.
+- **Hidden payments**, such as student finance, count in net worth but not in money in and out. "Show hidden payments" puts them back in.
+- **Still to come** is the rent I have left to pay and money I'm expecting, with what I'll have after all of it.
+- **Subscriptions and bills** have their own table with the monthly and yearly total.
+
+Clicking "Paid" adds the payment to that month and moves on to the next one.
 
 ![Money page](docs/money.png)
-![Subscriptions and bills](docs/bills.png)
+![Payments still to come, and subscriptions and bills](docs/bills.png)
+
+### Skills
+What I can do, with an example of when I used it, and what I want to learn. "Copy for CV" turns it into text for a CV or a page to read before an interview.
+
+![Skills page](docs/skills.png)
 
 ## Get the app
 
@@ -78,7 +95,7 @@ Dark mode follows Windows, and you can change it in Settings.
 | N | New person |
 | A | New next action |
 | W | Write a note |
-| Ctrl 1 to 7 | Switch page |
+| Ctrl 1 to 9 | Switch page |
 | Esc | Close the details panel |
 
 ## Changing things
@@ -86,7 +103,7 @@ Dark mode follows Windows, and you can change it in Settings.
 | File | What is in it |
 | --- | --- |
 | `web/style.css` | The look. All colours are at the top. |
-| `web/today.js`, `notes.js`, `people.js`, `graph.js`, `money.js` | One file for each page |
+| `web/today.js`, `goals.js`, `skills.js`, `notes.js`, `people.js`, `graph.js`, `money.js` | One file for each page |
 | `brain/store.py` | What is saved, and how |
 | `brain/notion.py` | The Notion import |
 | `app.py` | Opens the window |

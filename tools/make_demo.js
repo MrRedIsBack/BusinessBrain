@@ -14,10 +14,12 @@ const docs = path.join(__dirname, "..", "docs"), frames = fs.mkdtempSync(path.jo
   const still = async name => { await page.mouse.move(5, 750); await page.waitForTimeout(300); await page.screenshot({ path: path.join(docs, name) }); };
 
   await still("today.png");
+  await nav("Goals"); await still("goals.png");
   await nav("Notes"); await still("notes.png");
+  await nav("Skills"); await still("skills.png");
   await nav("Graph"); await page.evaluate(() => openNode("p_priya")); await still("graph.png");
   await nav("Money"); await page.click('[aria-label="Previous month"]'); await still("money.png");
-  await page.evaluate(() => { document.querySelector("#main").scrollTop = 660; }); await still("bills.png");
+  await page.evaluate(() => { const main = document.querySelector("#main"), heading = [...main.querySelectorAll("h2")].find(x => x.textContent === "Still to come"); main.scrollTop += heading.getBoundingClientRect().top - 24; }); await still("bills.png");
   await nav("People"); await page.evaluate(() => { D.settings.theme = "dark"; render(); }); await still("people-dark.png");
   await page.evaluate(() => { D.settings.theme = "light"; go("today"); });
 

@@ -64,6 +64,22 @@ def build():
         dict(id="n_3", title="Book list", tags=["learning"], updated=day(-12) + "T10:00:00.000Z",
              body="- [ ] Something on negotiation\n- [x] The one Theo lent me"),
     ]
+    data["goals"] = [
+        dict(id="goal_1", title="Land three retainer clients", area="Career", why="Steady income, so I can say no to work I don't enjoy.", due=day(120), target=3, current=1, unit="clients"),
+        dict(id="goal_2", title="Build a six-month safety net", area="Money", due=day(240), target=9000, current=5200, unit="£"),
+        dict(id="goal_3", title="Give a talk at a meetup", area="Learning", why="I avoid speaking, and it keeps coming up in interviews.", due=day(75)),
+        dict(id="goal_4", title="Launch my portfolio site", area="Career", done=day(-20))]
+    for n, (title, part, due, done) in enumerate([
+            ("Pitch the next pilot phase", "goal_1", 2, None), ("List three meetups that take newcomers", "goal_3", -4, -5),
+            ("Write a five-minute outline", "goal_3", 4, None), ("Practise it on Theo", "goal_3", None, None), ("Finish the beginner course", "skill_6", 9, None)]):
+        data["actions"].append(dict(id=f"s_{n}", title=title, part_of=part, due=None if due is None else day(due), done=None if done is None else day(done), created=day(-12)))
+    data["skills"] = [
+        dict(id="skill_1", name="Python", category="Technical", level="strong", proof="Automated a weekly client report. It took four hours by hand and now takes two minutes."),
+        dict(id="skill_2", name="Data analysis", category="Technical", level="good", proof="Found that most sign-ups left at one step. Fixing it raised completed sign-ups by a fifth."),
+        dict(id="skill_3", name="Client interviews", category="Communication", level="strong", proof="Ran twelve interviews before the Lumo pilot and turned them into a one-page plan."),
+        dict(id="skill_4", name="Writing proposals", category="Communication", level="good"),
+        dict(id="skill_5", name="Public speaking", status="learn", level="basic", category="Communication", notes="Comes up in every interview."),
+        dict(id="skill_6", name="SQL", status="learn", level="basic", category="Technical", notes="Most analyst roles ask for it.")]
     add_money(data)
     return check_brain(data)
 
@@ -83,7 +99,7 @@ def add_money(data):
     data["accounts"] = [dict(id=i, name=n, kind=k) for i, n, k, _ in accounts]
     level = {i: start for i, _, _, start in accounts}
 
-    recurring = [("Rent", "bill", 640, "month", 1, "Home"), ("Phone plan", "bill", 12, "month", 14, "Home"),
+    recurring = [("Gym", "bill", 24, "month", 3, "Health"), ("Phone plan", "bill", 12, "month", 14, "Home"),
                  ("Music streaming", "subscription", 11.99, "month", 20, "Fun"),
                  ("Cloud storage", "subscription", 2.49, "month", 8, "Work"),
                  ("Domain name", "subscription", 14, "year", 22, "Work"),
@@ -110,6 +126,7 @@ def add_money(data):
                 ("Evening out", "Fun", 12, 45, 2)]:
             for _ in range(times):
                 spend(name, category, rng.uniform(low, high), first.replace(day=rng.randint(1, 28)))
+        spend("Rent", "Home", 640, first, "expense")
         spend("Freelance project", "Freelance", rng.uniform(450, 1250), first.replace(day=2), "income")
         level["acc_main"] += rng.uniform(-180, 220)
         level["acc_save"] += rng.uniform(60, 260)
@@ -119,3 +136,17 @@ def add_money(data):
         for account, amount in level.items():
             data["balances"].append(dict(id=f"b_{len(data['balances'])}", account_id=account,
                                          date=first.isoformat(), amount=round(amount, 2)))
+
+    # Student finance comes three times a year, so it is hidden from money in and out.
+    def later(months):
+        index = today.year * 12 + today.month - 1 + months
+        return date(index // 12, index % 12 + 1, 1)
+
+    for back in (11, 8, 3):
+        data["transactions"].append(dict(id=f"h_{back}", name="Student finance", type="income", category="Student finance",
+                                         amount=1480, date=later(-back).replace(day=14).isoformat(), hidden=True))
+    for n in range(1, 7):
+        data["planned"].append(dict(id=f"rent_{n}", name="Rent", amount=640, due=later(n).isoformat(), category="Home"))
+    for n in (1, 4):
+        data["planned"].append(dict(id=f"sf_{n}", name="Student finance", type="income", amount=1480,
+                                    due=later(n).replace(day=14).isoformat(), category="Student finance", hidden=True))
